@@ -89,7 +89,7 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                 Spacer(Modifier.height(6.dp))
                 Text(if (otpRequested) "Verify your number" else if (isSignup) "Create your account" else "Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    if (otpRequested) "Enter the 6-digit code sent to +92 $phone."
+                    if (otpRequested) "Demo mode: use the test code 000000 for now."
                     else if (isSignup) "Set up your workspace in a few steps."
                     else "Sign in securely with your phone number.",
                     color = Muted, fontSize = 13.sp
@@ -100,7 +100,7 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                     OutlinedTextField(
                         otp, { otp = it.filter(Char::isDigit).take(6) },
                         modifier = Modifier.fillMaxWidth(),
-                        label = { Text("6-digit verification code") },
+                        label = { Text("Demo verification code") },
                         leadingIcon = { Icon(Icons.Default.MarkEmailRead, null) },
                         placeholder = { Text("••••••") },
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
@@ -112,8 +112,12 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                         onClick = {
                             scope.launch {
                                 snackbar.showSnackbar(
-                                    if (otp.length == 6) "OTP verification will work after Firebase Phone Authentication is connected."
-                                    else "Please enter the complete 6-digit code."
+                                    if (otp == "000000") {
+                                        snackbar.showSnackbar("Demo verification successful. Firebase authentication is not active yet.")
+                                        onPreview()
+                                    } else {
+                                        snackbar.showSnackbar("Incorrect demo code. Enter 000000.")
+                                    }
                                 )
                             }
                         },
@@ -128,7 +132,7 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                 }
                 item {
                     TextButton(onClick = { scope.launch { snackbar.showSnackbar("Resending codes will be available after Firebase setup.") } }) {
-                        Text("Resend code", color = Green)
+                        Text("Demo code: 000000", color = Green)
                     }
                 }
             } else {
@@ -150,7 +154,7 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
                         singleLine = true, shape = RoundedCornerShape(14.dp)
                     )
-                    Text("We'll send a one-time verification code to this number.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp))
+                    Text("Phone verification is in demo mode for now.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp))
                 }
                 if (isSignup) item {
                     OutlinedTextField(
@@ -168,7 +172,7 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                             } else {
                                 otpRequested = true
                                 otp = ""
-                                scope.launch { snackbar.showSnackbar("OTP screen preview. Real SMS delivery needs Firebase setup.") }
+                                scope.launch { snackbar.showSnackbar("Demo mode: enter 000000 to continue. Real SMS will be added with Firebase.") }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(53.dp),
