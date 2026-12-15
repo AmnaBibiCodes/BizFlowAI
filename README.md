@@ -18,5 +18,3 @@ AI analysis, workflow visualization, SOP generation, and persistent history are 
 3. Keep Android SDK and Gradle storage on Drive D if Drive C is space-constrained.
 4. Let Gradle sync complete, then run the app on an emulator or Android device.
 
-## Security
-Do not commit API keys or secrets. AI service credentials will be configured separately from source control.
