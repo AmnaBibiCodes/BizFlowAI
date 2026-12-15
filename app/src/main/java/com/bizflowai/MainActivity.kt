@@ -72,6 +72,8 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
     var name by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
+    var otp by remember { mutableStateOf("") }
+    var otpRequested by remember { mutableStateOf(false) }
     val isSignup = page == "signup"
 
     Scaffold(containerColor = Canvas, snackbarHost = { SnackbarHost(snackbar) }) { insets ->
@@ -85,81 +87,124 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                 Spacer(Modifier.height(12.dp))
                 Image(painterResource(R.drawable.ic_bizflow_logo), "BizFlow symbol", Modifier.size(94.dp))
                 Spacer(Modifier.height(6.dp))
-                Text(if (isSignup) "Create your account" else "Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text(if (isSignup) "Set up your workspace in a few steps." else "Sign in securely with your phone number.", color = Muted, fontSize = 13.sp)
-            }
-            if (isSignup) item {
-                OutlinedTextField(
-                    name, { name = it }, modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Full name") }, leadingIcon = { Icon(Icons.Default.PersonOutline, null) },
-                    singleLine = true, shape = RoundedCornerShape(14.dp)
+                Text(if (otpRequested) "Verify your number" else if (isSignup) "Create your account" else "Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    if (otpRequested) "Enter the 6-digit code sent to +92 $phone."
+                    else if (isSignup) "Set up your workspace in a few steps."
+                    else "Sign in securely with your phone number.",
+                    color = Muted, fontSize = 13.sp
                 )
             }
-            item {
-                OutlinedTextField(
-                    phone, { value -> phone = value.filter { it.isDigit() }.take(10) },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Phone number") },
-                    leadingIcon = { Icon(Icons.Default.Phone, null) },
-                    prefix = { Text("+92 ", color = Ink, fontWeight = FontWeight.SemiBold) },
-                    placeholder = { Text("3XX XXXXXXX") },
-                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
-                    singleLine = true, shape = RoundedCornerShape(14.dp)
-                )
-                Text("We'll send a one-time verification code to this number.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp))
-            }
-            if (isSignup) item {
-                OutlinedTextField(
-                    email, { email = it }, modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Email address (optional)") },
-                    leadingIcon = { Icon(Icons.Default.Email, null) },
-                    singleLine = true, shape = RoundedCornerShape(14.dp)
-                )
-            }
-            item {
-                Button(
-                    onClick = {
-                        scope.launch {
-                            if (phone.length != 10) {
-                                snackbar.showSnackbar("Enter a valid 10-digit Pakistani mobile number.")
-                            } else {
-                                snackbar.showSnackbar("Phone OTP will be sent once Firebase Phone Authentication is configured.")
+            if (otpRequested) {
+                item {
+                    OutlinedTextField(
+                        otp, { otp = it.filter(Char::isDigit).take(6) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("6-digit verification code") },
+                        leadingIcon = { Icon(Icons.Default.MarkEmailRead, null) },
+                        placeholder = { Text("••••••") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),
+                        singleLine = true, shape = RoundedCornerShape(14.dp)
+                    )
+                }
+                item {
+                    Button(
+                        onClick = {
+                            scope.launch {
+                                snackbar.showSnackbar(
+                                    if (otp.length == 6) "OTP verification will work after Firebase Phone Authentication is connected."
+                                    else "Please enter the complete 6-digit code."
+                                )
                             }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(53.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) { Text("Verify & continue", fontWeight = FontWeight.Bold) }
+                }
+                item {
+                    TextButton(onClick = { otpRequested = false; otp = "" }) {
+                        Text("Change phone number", color = Green)
+                    }
+                }
+                item {
+                    TextButton(onClick = { scope.launch { snackbar.showSnackbar("Resending codes will be available after Firebase setup.") } }) {
+                        Text("Resend code", color = Green)
+                    }
+                }
+            } else {
+                if (isSignup) item {
+                    OutlinedTextField(
+                        name, { name = it }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Full name") }, leadingIcon = { Icon(Icons.Default.PersonOutline, null) },
+                        singleLine = true, shape = RoundedCornerShape(14.dp)
+                    )
+                }
+                item {
+                    OutlinedTextField(
+                        phone, { value -> phone = value.filter { it.isDigit() }.take(10) },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Phone number") },
+                        leadingIcon = { Icon(Icons.Default.Phone, null) },
+                        prefix = { Text("+92 ", color = Ink, fontWeight = FontWeight.SemiBold) },
+                        placeholder = { Text("3XX XXXXXXX") },
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
+                        singleLine = true, shape = RoundedCornerShape(14.dp)
+                    )
+                    Text("We'll send a one-time verification code to this number.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp))
+                }
+                if (isSignup) item {
+                    OutlinedTextField(
+                        email, { email = it }, modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Email address (optional)") },
+                        leadingIcon = { Icon(Icons.Default.Email, null) },
+                        singleLine = true, shape = RoundedCornerShape(14.dp)
+                    )
+                }
+                item {
+                    Button(
+                        onClick = {
+                            if (phone.length != 10) {
+                                scope.launch { snackbar.showSnackbar("Enter a valid 10-digit Pakistani mobile number.") }
+                            } else {
+                                otpRequested = true
+                                otp = ""
+                                scope.launch { snackbar.showSnackbar("OTP screen preview. Real SMS delivery needs Firebase setup.") }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().height(53.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Icon(Icons.Default.Sms, null)
+                        Spacer(Modifier.width(9.dp))
+                        Text(if (isSignup) "Verify phone number" else "Continue with phone", fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.width(8.dp))
+                        Icon(Icons.Default.ArrowForward, null, Modifier.size(18.dp))
+                    }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Divider(Modifier.weight(1f), color = Border)
+                        Text("  OR CONTINUE WITH  ", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Divider(Modifier.weight(1f), color = Border)
+                    }
+                }
+                item {
+                    OutlinedButton(
+                        onClick = { scope.launch { snackbar.showSnackbar("Google sign-in will be connected through Firebase.") } },
+                        modifier = Modifier.fillMaxWidth().height(51.dp),
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Text("G", color = Green, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Continue with Google", fontWeight = FontWeight.SemiBold)
+                    }
+                }
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (isSignup) "Already have an account?" else "New to BizFlow AI?", color = Muted, fontSize = 12.sp)
+                        TextButton(onClick = { onPageChange(if (isSignup) "login" else "signup") }) {
+                            Text(if (isSignup) "Sign in" else "Create account", color = Green, fontWeight = FontWeight.Bold)
                         }
-                    },
-                    modifier = Modifier.fillMaxWidth().height(53.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Icon(Icons.Default.Sms, null)
-                    Spacer(Modifier.width(9.dp))
-                    Text(if (isSignup) "Verify phone number" else "Continue with phone", fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                    Icon(Icons.Default.ArrowForward, null, Modifier.size(18.dp))
-                }
-            }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Divider(Modifier.weight(1f), color = Border)
-                    Text("  OR CONTINUE WITH  ", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                    Divider(Modifier.weight(1f), color = Border)
-                }
-            }
-            item {
-                OutlinedButton(
-                    onClick = { scope.launch { snackbar.showSnackbar("Google sign-in will be connected through Firebase.") } },
-                    modifier = Modifier.fillMaxWidth().height(51.dp),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Text("G", color = Green, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(10.dp))
-                    Text("Continue with Google", fontWeight = FontWeight.SemiBold)
-                }
-            }
-            item {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (isSignup) "Already have an account?" else "New to BizFlow AI?", color = Muted, fontSize = 12.sp)
-                    TextButton(onClick = { onPageChange(if (isSignup) "login" else "signup") }) {
-                        Text(if (isSignup) "Sign in" else "Create account", color = Green, fontWeight = FontWeight.Bold)
                     }
                 }
             }
