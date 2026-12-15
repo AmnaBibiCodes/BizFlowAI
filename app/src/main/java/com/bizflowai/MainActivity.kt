@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,8 +37,16 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun BizFlowApp() {
     var selected by remember { mutableStateOf("Home") }
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(1800)
+        showSplash = false
+    }
     MaterialTheme(colorScheme = lightColorScheme(primary = Green, background = Canvas, surface = Color.White)) {
-        Scaffold(containerColor = Canvas, bottomBar = {
+        if (showSplash) {
+            SplashScreen()
+        } else {
+            Scaffold(containerColor = Canvas, bottomBar = {
             NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
                 listOf(Triple("Home", Icons.Default.Home, "Home"), Triple("Analyze", Icons.Default.AutoAwesome, "Analyze"), Triple("History", Icons.Default.History, "History")).forEach { (label, icon, route) ->
                     NavigationBarItem(selected = selected == route, onClick = { selected = route }, icon = { Icon(icon, contentDescription = label) }, label = { Text(label, fontSize = 11.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Green, selectedTextColor = Green, indicatorColor = Pale))
@@ -50,6 +59,45 @@ fun BizFlowApp() {
                 else -> HomeScreen(Modifier.padding(padding), onAnalyze = { selected = "Analyze" })
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun SplashScreen() {
+    Box(
+        modifier = Modifier.fillMaxSize().background(Green),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(
+                modifier = Modifier.size(82.dp).background(Color.White, RoundedCornerShape(25.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.AccountTree, contentDescription = "BizFlow AI logo", tint = Green, modifier = Modifier.size(43.dp))
+            }
+            Text("BizFlow AI", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+            Text(
+                "AI-POWERED BUSINESS PROCESS OPTIMIZATION",
+                color = Color(0xFFD5EBDD),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.2.sp
+            )
+            Spacer(Modifier.height(12.dp))
+            CircularProgressIndicator(
+                modifier = Modifier.size(22.dp),
+                color = Color(0xFFB8E3C9),
+                strokeWidth = 2.dp
+            )
+        }
+        Text(
+            "UNDERSTAND  ·  OPTIMIZE  ·  GROW",
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 38.dp),
+            color = Color(0xFFD5EBDD),
+            fontSize = 10.sp,
+            letterSpacing = 1.5.sp
+        )
     }
 }
 
