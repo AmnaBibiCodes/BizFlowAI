@@ -1,30 +1,22 @@
 # BizFlow AI
 
-**Tagline:** Understand your process. Fix the inefficiencies. Work smarter.
+**Understand your process. Fix the inefficiencies. Work smarter.**
 
-AI-powered business process analysis and optimization Android application.
+BizFlow AI is an Android app for analyzing business processes, identifying bottlenecks, and designing better workflows.
 
-## Planned capabilities
+## Current milestone
+- Native Android project scaffold (Kotlin + Jetpack Compose)
+- Home dashboard with workspace metrics and product introduction
+- New-analysis screen with business type and process description
+- History empty state and bottom navigation
 
-- Describe a business process
-- Analyze inefficiencies and bottlenecks
-- Visualize the current workflow
-- Generate practical improvement recommendations
-- Create an optimized workflow
-- Generate standard operating procedures (SOPs)
-- Save previous analyses
+AI analysis, workflow visualization, SOP generation, and persistent history are planned for upcoming milestones.
 
-## Technology
+## Local setup (Windows)
+1. Open Android Studio.
+2. Choose Open and select D:\Projects\BizFlowAI after cloning or extracting the project.
+3. Keep Android SDK and Gradle storage on Drive D if Drive C is space-constrained.
+4. Let Gradle sync complete, then run the app on an emulator or Android device.
 
-- Kotlin
-- Jetpack Compose
-- Room (local analysis history)
-- AI service integration (to be configured securely)
-
-## Local development
-
-On Windows, keep the project on a drive with enough free space, for example `D:\Projects\BizFlowAI`. Configure Android Studio's Android SDK and Gradle storage locations on that drive too, where possible.
-
-## Status
-
-Project setup in progress.
+## Security
+Do not commit API keys or secrets. AI service credentials will be configured separately from source control.
