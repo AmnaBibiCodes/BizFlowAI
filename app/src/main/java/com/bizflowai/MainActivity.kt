@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,15 +40,27 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BizFlowApp() {
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("bizflow_session", android.content.Context.MODE_PRIVATE) }
     var showSplash by remember { mutableStateOf(true) }
     var authPage by remember { mutableStateOf("login") }
-    var previewMode by remember { mutableStateOf(false) }
+    var previewMode by remember { mutableStateOf(preferences.getBoolean("demo_logged_in", false)) }
     var selected by remember { mutableStateOf("Home") }
+    val enterApp = {
+        preferences.edit().putBoolean("demo_logged_in", true).apply()
+        previewMode = true
+        selected = "Home"
+    }
+    val logout = {
+        preferences.edit().remove("demo_logged_in").apply()
+        previewMode = false
+        authPage = "login"
+    }
     LaunchedEffect(Unit) { delay(1800); showSplash = false }
     MaterialTheme(colorScheme = lightColorScheme(primary = Green, background = Canvas, surface = Color.White)) {
         when {
             showSplash -> SplashScreen()
-            !previewMode -> AuthScreen(authPage, { authPage = it }, { previewMode = true })
+            !previewMode -> AuthScreen(authPage, { authPage = it }, enterApp)
             else -> Scaffold(containerColor = Canvas, bottomBar = {
                 NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
                     listOf(Triple("Home", Icons.Default.Home, "Home"), Triple("Analyze", Icons.Default.AutoAwesome, "Analyze"), Triple("History", Icons.Default.History, "History")).forEach { (label, icon, route) ->
@@ -58,7 +71,7 @@ fun BizFlowApp() {
                 when (selected) {
                     "Analyze" -> AnalyzeScreen(Modifier.padding(padding))
                     "History" -> HistoryScreen(Modifier.padding(padding))
-                    else -> HomeScreen(Modifier.padding(padding), onAnalyze = { selected = "Analyze" })
+                    else -> HomeScreen(Modifier.padding(padding), onAnalyze = { selected = "Analyze" }, onLogout = logout)
                 }
             }
         }
@@ -112,7 +125,6 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                         onClick = {
                             scope.launch {
                                 if (otp == "000000") {
-                                    snackbar.showSnackbar("Demo verification successful. Firebase authentication is not active yet.")
                                     onPreview()
                                 } else {
                                     snackbar.showSnackbar("Incorrect demo code. Enter 000000.")
@@ -250,7 +262,7 @@ private fun SplashScreen() {
 }
 
 @Composable
-private fun HomeScreen(modifier: Modifier = Modifier, onAnalyze: () -> Unit) {
+private fun HomeScreen(modifier: Modifier = Modifier, onAnalyze: () -> Unit, onLogout: () -> Unit) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -260,7 +272,7 @@ private fun HomeScreen(modifier: Modifier = Modifier, onAnalyze: () -> Unit) {
                     Text("BizFlow AI", color = Ink, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     Text("BUSINESS PROCESS INTELLIGENCE", color = Muted, fontSize = 9.sp, letterSpacing = 1.sp)
                 }
-                Icon(Icons.Default.NotificationsNone, null, tint = Ink)
+                IconButton(onClick = onLogout) { Icon(Icons.Default.Logout, contentDescription = "Log out", tint = Ink) }
             }
         }
         item {
