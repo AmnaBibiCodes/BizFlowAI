@@ -111,14 +111,12 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                     Button(
                         onClick = {
                             scope.launch {
-                                snackbar.showSnackbar(
-                                    if (otp == "000000") {
-                                        snackbar.showSnackbar("Demo verification successful. Firebase authentication is not active yet.")
-                                        onPreview()
-                                    } else {
-                                        snackbar.showSnackbar("Incorrect demo code. Enter 000000.")
-                                    }
-                                )
+                                if (otp == "000000") {
+                                    snackbar.showSnackbar("Demo verification successful. Firebase authentication is not active yet.")
+                                    onPreview()
+                                } else {
+                                    snackbar.showSnackbar("Incorrect demo code. Enter 000000.")
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().height(53.dp),
