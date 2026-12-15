@@ -105,7 +105,7 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                 )
             }
             if (isSignup) item {
-                OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, leadingIcon = { Icon(Icons.Default.LockOutline, null) }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(14.dp))
+                OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(14.dp))
             } else item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { scope.launch { snackbar.showSnackbar("Password reset will be enabled after authentication setup.") } }) { Text("Forgot password?", color = Green) }
