@@ -70,11 +70,10 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
-    var confirmPassword by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
     val isSignup = page == "signup"
+
     Scaffold(containerColor = Canvas, snackbarHost = { SnackbarHost(snackbar) }) { insets ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(insets),
@@ -87,34 +86,55 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                 Image(painterResource(R.drawable.ic_bizflow_logo), "BizFlow symbol", Modifier.size(94.dp))
                 Spacer(Modifier.height(6.dp))
                 Text(if (isSignup) "Create your account" else "Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Text(if (isSignup) "Set up your workspace in a few steps." else "Sign in to continue to your workspace.", color = Muted, fontSize = 13.sp)
+                Text(if (isSignup) "Set up your workspace in a few steps." else "Sign in securely with your phone number.", color = Muted, fontSize = 13.sp)
             }
             if (isSignup) item {
-                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") }, leadingIcon = { Icon(Icons.Default.PersonOutline, null) }, singleLine = true, shape = RoundedCornerShape(14.dp))
-            }
-            item {
-                OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, leadingIcon = { Icon(Icons.Default.Email, null) }, singleLine = true, shape = RoundedCornerShape(14.dp))
-            }
-            item {
                 OutlinedTextField(
-                    password, { password = it }, modifier = Modifier.fillMaxWidth(),
-                    label = { Text("Password") }, leadingIcon = { Icon(Icons.Default.Lock, null) },
-                    trailingIcon = { IconButton(onClick = { passwordVisible = !passwordVisible }) { Icon(if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, "Toggle password visibility") } },
-                    visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    name, { name = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Full name") }, leadingIcon = { Icon(Icons.Default.PersonOutline, null) },
                     singleLine = true, shape = RoundedCornerShape(14.dp)
                 )
             }
+            item {
+                OutlinedTextField(
+                    phone, { value -> phone = value.filter { it.isDigit() }.take(10) },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Phone number") },
+                    leadingIcon = { Icon(Icons.Default.Phone, null) },
+                    prefix = { Text("+92 ", color = Ink, fontWeight = FontWeight.SemiBold) },
+                    placeholder = { Text("3XX XXXXXXX") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone),
+                    singleLine = true, shape = RoundedCornerShape(14.dp)
+                )
+                Text("We'll send a one-time verification code to this number.", color = Muted, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 5.dp))
+            }
             if (isSignup) item {
-                OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, leadingIcon = { Icon(Icons.Default.Lock, null) }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(14.dp))
-            } else item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { scope.launch { snackbar.showSnackbar("Password reset will be enabled after authentication setup.") } }) { Text("Forgot password?", color = Green) }
-                }
+                OutlinedTextField(
+                    email, { email = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Email address (optional)") },
+                    leadingIcon = { Icon(Icons.Default.Email, null) },
+                    singleLine = true, shape = RoundedCornerShape(14.dp)
+                )
             }
             item {
-                Button(onClick = { scope.launch { snackbar.showSnackbar("Preview only — secure sign-in needs Firebase configuration.") } }, modifier = Modifier.fillMaxWidth().height(53.dp), shape = RoundedCornerShape(14.dp)) {
-                    Text(if (isSignup) "Create account" else "Sign in", fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp)); Icon(Icons.Default.ArrowForward, null, Modifier.size(18.dp))
+                Button(
+                    onClick = {
+                        scope.launch {
+                            if (phone.length != 10) {
+                                snackbar.showSnackbar("Enter a valid 10-digit Pakistani mobile number.")
+                            } else {
+                                snackbar.showSnackbar("Phone OTP will be sent once Firebase Phone Authentication is configured.")
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(53.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Default.Sms, null)
+                    Spacer(Modifier.width(9.dp))
+                    Text(if (isSignup) "Verify phone number" else "Continue with phone", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.Default.ArrowForward, null, Modifier.size(18.dp))
                 }
             }
             item {
@@ -125,15 +145,22 @@ private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: 
                 }
             }
             item {
-                OutlinedButton(onClick = { scope.launch { snackbar.showSnackbar("Google sign-in will be connected through Firebase.") } }, modifier = Modifier.fillMaxWidth().height(51.dp), shape = RoundedCornerShape(14.dp)) {
+                OutlinedButton(
+                    onClick = { scope.launch { snackbar.showSnackbar("Google sign-in will be connected through Firebase.") } },
+                    modifier = Modifier.fillMaxWidth().height(51.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
                     Text("G", color = Green, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
-                    Spacer(Modifier.width(10.dp)); Text("Continue with Google", fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(10.dp))
+                    Text("Continue with Google", fontWeight = FontWeight.SemiBold)
                 }
             }
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (isSignup) "Already have an account?" else "New to BizFlow AI?", color = Muted, fontSize = 12.sp)
-                    TextButton(onClick = { onPageChange(if (isSignup) "login" else "signup") }) { Text(if (isSignup) "Sign in" else "Create account", color = Green, fontWeight = FontWeight.Bold) }
+                    TextButton(onClick = { onPageChange(if (isSignup) "login" else "signup") }) {
+                        Text(if (isSignup) "Sign in" else "Create account", color = Green, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
             item { TextButton(onClick = onPreview) { Text("Explore app preview", color = Muted, fontSize = 11.sp) } }
