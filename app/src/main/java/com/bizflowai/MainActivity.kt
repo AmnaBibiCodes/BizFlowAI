@@ -13,9 +13,12 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -36,29 +39,105 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun BizFlowApp() {
-    var selected by remember { mutableStateOf("Home") }
     var showSplash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(1800)
-        showSplash = false
-    }
+    var authPage by remember { mutableStateOf("login") }
+    var previewMode by remember { mutableStateOf(false) }
+    var selected by remember { mutableStateOf("Home") }
+    LaunchedEffect(Unit) { delay(1800); showSplash = false }
     MaterialTheme(colorScheme = lightColorScheme(primary = Green, background = Canvas, surface = Color.White)) {
-        if (showSplash) {
-            SplashScreen()
-        } else {
-            Scaffold(containerColor = Canvas, bottomBar = {
-            NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
-                listOf(Triple("Home", Icons.Default.Home, "Home"), Triple("Analyze", Icons.Default.AutoAwesome, "Analyze"), Triple("History", Icons.Default.History, "History")).forEach { (label, icon, route) ->
-                    NavigationBarItem(selected = selected == route, onClick = { selected = route }, icon = { Icon(icon, contentDescription = label) }, label = { Text(label, fontSize = 11.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Green, selectedTextColor = Green, indicatorColor = Pale))
+        when {
+            showSplash -> SplashScreen()
+            !previewMode -> AuthScreen(authPage, { authPage = it }, { previewMode = true })
+            else -> Scaffold(containerColor = Canvas, bottomBar = {
+                NavigationBar(containerColor = Color.White, tonalElevation = 0.dp) {
+                    listOf(Triple("Home", Icons.Default.Home, "Home"), Triple("Analyze", Icons.Default.AutoAwesome, "Analyze"), Triple("History", Icons.Default.History, "History")).forEach { (label, icon, route) ->
+                        NavigationBarItem(selected = selected == route, onClick = { selected = route }, icon = { Icon(icon, contentDescription = label) }, label = { Text(label, fontSize = 11.sp) }, colors = NavigationBarItemDefaults.colors(selectedIconColor = Green, selectedTextColor = Green, indicatorColor = Pale))
+                    }
+                }
+            }) { padding ->
+                when (selected) {
+                    "Analyze" -> AnalyzeScreen(Modifier.padding(padding))
+                    "History" -> HistoryScreen(Modifier.padding(padding))
+                    else -> HomeScreen(Modifier.padding(padding), onAnalyze = { selected = "Analyze" })
                 }
             }
-        }) { padding ->
-            when (selected) {
-                "Analyze" -> AnalyzeScreen(Modifier.padding(padding))
-                "History" -> HistoryScreen(Modifier.padding(padding))
-                else -> HomeScreen(Modifier.padding(padding), onAnalyze = { selected = "Analyze" })
-            }
         }
+    }
+}
+
+@Composable
+private fun AuthScreen(page: String, onPageChange: (String) -> Unit, onPreview: () -> Unit) {
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    val isSignup = page == "signup"
+    Scaffold(containerColor = Canvas, snackbarHost = { SnackbarHost(snackbar) }) { insets ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(insets),
+            contentPadding = PaddingValues(horizontal = 26.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            item {
+                Spacer(Modifier.height(12.dp))
+                Image(painterResource(R.drawable.ic_bizflow_logo), "BizFlow symbol", Modifier.size(94.dp))
+                Spacer(Modifier.height(6.dp))
+                Text(if (isSignup) "Create your account" else "Welcome back", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text(if (isSignup) "Set up your workspace in a few steps." else "Sign in to continue to your workspace.", color = Muted, fontSize = 13.sp)
+            }
+            if (isSignup) item {
+                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Full name") }, leadingIcon = { Icon(Icons.Default.PersonOutline, null) }, singleLine = true, shape = RoundedCornerShape(14.dp))
+            }
+            item {
+                OutlinedTextField(email, { email = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, leadingIcon = { Icon(Icons.Default.Email, null) }, singleLine = true, shape = RoundedCornerShape(14.dp))
+            }
+            item {
+                OutlinedTextField(
+                    password, { password = it }, modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Password") }, leadingIcon = { Icon(Icons.Default.Lock, null) },
+                    trailingIcon = { IconButton(onClick = { passwordVisible = !passwordVisible }) { Icon(if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, "Toggle password visibility") } },
+                    visualTransformation = if (passwordVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    singleLine = true, shape = RoundedCornerShape(14.dp)
+                )
+            }
+            if (isSignup) item {
+                OutlinedTextField(confirmPassword, { confirmPassword = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Confirm password") }, leadingIcon = { Icon(Icons.Default.LockOutline, null) }, visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(), singleLine = true, shape = RoundedCornerShape(14.dp))
+            } else item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = { scope.launch { snackbar.showSnackbar("Password reset will be enabled after authentication setup.") } }) { Text("Forgot password?", color = Green) }
+                }
+            }
+            item {
+                Button(onClick = { scope.launch { snackbar.showSnackbar("Preview only — secure sign-in needs Firebase configuration.") } }, modifier = Modifier.fillMaxWidth().height(53.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text(if (isSignup) "Create account" else "Sign in", fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(8.dp)); Icon(Icons.Default.ArrowForward, null, Modifier.size(18.dp))
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Divider(Modifier.weight(1f), color = Border)
+                    Text("  OR CONTINUE WITH  ", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                    Divider(Modifier.weight(1f), color = Border)
+                }
+            }
+            item {
+                OutlinedButton(onClick = { scope.launch { snackbar.showSnackbar("Google sign-in will be connected through Firebase.") } }, modifier = Modifier.fillMaxWidth().height(51.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text("G", color = Green, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                    Spacer(Modifier.width(10.dp)); Text("Continue with Google", fontWeight = FontWeight.SemiBold)
+                }
+            }
+            item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (isSignup) "Already have an account?" else "New to BizFlow AI?", color = Muted, fontSize = 12.sp)
+                    TextButton(onClick = { onPageChange(if (isSignup) "login" else "signup") }) { Text(if (isSignup) "Sign in" else "Create account", color = Green, fontWeight = FontWeight.Bold) }
+                }
+            }
+            item { TextButton(onClick = onPreview) { Text("Explore app preview", color = Muted, fontSize = 11.sp) } }
+            item { Text("By continuing, you agree to our Terms and Privacy Policy.", color = Muted, fontSize = 10.sp) }
         }
     }
 }
@@ -70,12 +149,7 @@ private fun SplashScreen() {
         contentAlignment = Alignment.Center
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(
-                modifier = Modifier.size(82.dp).background(Color.White, RoundedCornerShape(25.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.AccountTree, contentDescription = "BizFlow AI logo", tint = Green, modifier = Modifier.size(43.dp))
-            }
+            Image(painterResource(R.drawable.ic_bizflow_logo), "BizFlow symbol", Modifier.size(104.dp))
             Text("BizFlow AI", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
             Text(
                 "AI-POWERED BUSINESS PROCESS OPTIMIZATION",
@@ -106,7 +180,7 @@ private fun HomeScreen(modifier: Modifier = Modifier, onAnalyze: () -> Unit) {
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(42.dp).background(Green, RoundedCornerShape(13.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.AccountTree, null, tint = Color.White) }
+                Image(painterResource(R.drawable.ic_bizflow_logo), "BizFlow symbol", Modifier.size(42.dp))
                 Spacer(Modifier.width(11.dp))
                 Column(Modifier.weight(1f)) {
                     Text("BizFlow AI", color = Ink, fontWeight = FontWeight.Bold, fontSize = 19.sp)
